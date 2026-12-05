@@ -1,4 +1,4 @@
-.PHONY: all run ui cli test clean help install
+.PHONY: all run ui cli test clean help install vst3 vst3-test vst3-install
 
 # Default shell
 SHELL := /usr/bin/env bash
@@ -49,6 +49,25 @@ cli: install
 test: install
 	@echo "==> Running test suite..."
 	@MPLCONFIGDIR="$(MPLCONFIGDIR)" $(VENV)/bin/pytest tests
+
+## vst3: Build the real-time C++20/JUCE VST3, AU, and Standalone plugin (Release)
+vst3:
+	@cmake -S vst3 -B vst3/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+	@cmake --build vst3/build -j
+	@echo "==> Built VST3 bundle: vst3/build/Deshimmer_artefacts/Release/VST3/Deshimmer.vst3"
+
+## vst3-test: Run C++ real-time DSP tests and live VST3 host validation
+vst3-test: vst3
+	@./vst3/build/deshimmer_dsp_tests_artefacts/Release/deshimmer_dsp_tests
+	@./vst3/build/deshimmer_vst3_validator_artefacts/Release/deshimmer_vst3_validator ./vst3/build/Deshimmer_artefacts/Release/VST3/Deshimmer.vst3
+
+## vst3-install: Install Deshimmer.vst3 and Deshimmer.component into user macOS Plug-Ins folders
+vst3-install: vst3
+	@mkdir -p "$(HOME)/Library/Audio/Plug-Ins/VST3" "$(HOME)/Library/Audio/Plug-Ins/Components"
+	@rm -rf "$(HOME)/Library/Audio/Plug-Ins/VST3/Deshimmer.vst3" "$(HOME)/Library/Audio/Plug-Ins/Components/Deshimmer.component"
+	@cp -R vst3/build/Deshimmer_artefacts/Release/VST3/Deshimmer.vst3 "$(HOME)/Library/Audio/Plug-Ins/VST3/"
+	@cp -R vst3/build/Deshimmer_artefacts/Release/AU/Deshimmer.component "$(HOME)/Library/Audio/Plug-Ins/Components/"
+	@echo "==> Installed Deshimmer.vst3 and Deshimmer.component"
 
 ## clean: Remove build artifacts, bytecode, and cache directories
 clean:
