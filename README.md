@@ -1,6 +1,8 @@
 # Deshimmer
 
-Deshimmer is a surgical audio restoration toolkit and multi-objective parameter optimization engine designed to eliminate high-frequency artifacts common in AI-generated audio (e.g. Suno, Udio, Stable Audio) and aggressive lossy codecs.
+Deshimmer is a surgical audio restoration toolkit, **real-time VST3 / AU / Standalone plugin**, and multi-objective parameter optimization engine designed to eliminate high-frequency artifacts common in AI-generated audio (e.g. Suno, Udio, Stable Audio) and aggressive lossy codecs.
+
+![Deshimmer Real-Time VST3 Plugin — Shimmer & Denoise](docs/images/vst3/tab0_shimmer_denoise.png)
 
 Neural vocoders, diffusion networks, and generative audio models frequently introduce characteristic acoustic anomalies:
 - **High-Frequency Shimmer ("Birdies")**: Rapidly fluctuating, metallic energy spikes (typically in the 4–12 kHz range) that produce an unnatural digital sizzle.
@@ -14,7 +16,19 @@ Rather than applying a destructive black-box neural network to repair another ne
 
 ## ⚡ Quickstart
 
-Get the interactive web application up and running with a single command:
+### Real-Time VST3 / AU / Standalone Plugin (C++20 / JUCE 9)
+
+Build, validate, and install the real-time DAW plugin on macOS:
+
+```bash
+make vst3          # Build Release VST3, AU, and Standalone bundles
+make vst3-test     # Run 25 C++ DSP tests + live VST3 host validation
+make vst3-install  # Install Deshimmer.vst3 and Deshimmer.component into ~/Library/Audio/Plug-Ins/
+```
+
+### Offline Interactive Web UI (Python / Gradio)
+
+Get the offline interactive web application up and running with a single command:
 
 ```bash
 make run
@@ -30,6 +44,7 @@ The system is granularly documented across specialized guides in the [`docs/`](d
 
 | Document | Description |
 |:---|:---|
+| **[Real-Time VST3 / AU Plugin](vst3/README.md)** | C++20 / JUCE 9 streaming architecture, real-time engine mapping, PDC guarantees, and DAW build/install guide. |
 | **[Core DSP Pipeline](docs/dsp_pipeline.md)** | Deep dive into STFT framing, psychoacoustic masking curves, spatial alignment, and the 10 discrete processing stages. |
 | **[Auto-Tune & NSGA-II Optimizer](docs/autotune_optimizer.md)** | Explanation of dynamic region slicing, the 6 weighted acoustic objectives, synthetic seam scoring, and Pareto trial selection. |
 | **[Tonal Self-Consistency](docs/tonal_repair.md)** | Mathematical formulation of QIFFT partial tracking, alternating-median harmonic field regression, and cubic Hermite phase synthesis. |
@@ -43,7 +58,8 @@ The system is granularly documented across specialized guides in the [`docs/`](d
 
 ## 🛠️ Key Capabilities
 
-- **10-Stage Modular DSP Pipeline**: Operates in the Short-Time Fourier Transform (STFT) domain with Numba JIT-accelerated performance loops. Stages include downward expansion, minimum-statistics noise subtraction, dynamic de-resonators, dual-threshold flux attenuators, HPSS, noise resynthesis, and phase blur.
+- **Real-Time VST3 / AU / Standalone Plugin**: Native C++20 / JUCE 9 port of every offline Deshimmer engine with zero audio-thread allocations, exact COLA WOLA reconstruction, DAW PDC latency alignment, 132 automatable VST3 parameters, 20 factory presets + JSON preset I/O, A/B compare, live 3.5-second **AUTO LEARN** scene analysis, and a 60 fps interactive forensic spectrum UI.
+- **15-Stage Modular DSP Pipeline**: Operates in the Short-Time Fourier Transform (STFT) domain (Numba JIT offline / Apple Accelerate vDSP real-time). Combines 10 restoration stages (downward expansion, minimum-statistics noise subtraction, dynamic de-resonator with stationary time-floor, dual-threshold shimmer suppression, HPSS, noise resynthesis, phase blur, swish phase repair, HF decorrelation, dynamic spectral carving) with the 5-stage **Sound Goodizer** musical enhancement suite (mono bass & boom tighten, 5-band perceptual tonal balance, microdynamic transient punch, translation-safe stereo width, and harmonic sheen).
 - **Tonal Self-Consistency Stage**: Extracts sinusoids with sub-bin precision using Quadratic Interpolated FFT (QIFFT), groups trajectories into harmonic families via alternating-median regression, and resolves wandering partials using cubic Hermite phase interpolation.
 - **Two-Layer Automated Optimization**:
   - *Layer 1 (Deterministic Scene Analysis)*: Scans dynamic audio regions (quiet, loud, transient, tonal) to identify shimmer frequency bands and stationary whines automatically.
@@ -56,7 +72,36 @@ The system is granularly documented across specialized guides in the [`docs/`](d
 
 ## 🚀 Usage
 
-### 1. Interactive Web Interface (Gradio)
+### 1. Real-Time DAW Plugin (VST3 / AU / Standalone)
+
+Deshimmer ships as a native real-time plugin (`Deshimmer.vst3`, `Deshimmer.component`, and `Deshimmer.app`) exposing all restoration, tonal self-consistency, Sound Goodizer, and delivery mastering stages in a resizable HiDPI studio interface:
+
+- **Interactive 60 fps Spectrum Analyzer**: Live Pre, Post, Forensic Delta, Psychoacoustic Masking curve, hanging per-bin Gain Reduction ribbon, detected stationary whine diamonds, tracked tonal partial pins, and **draggable frequency band handles** synced directly to plugin parameters.
+- **Real-Time AUTO LEARN**: Click **AUTO LEARN** while playing 3.5 seconds of audio to run Deshimmer's scene analyzer live and auto-populate optimal shimmer, de-resonator, denoise, swish, tonal balance, punch, and mono-bass parameters.
+- **Forensic Auditioning & Metering**: Switch instantly between `OUT`, `DELTA`, `REPAIR` (repair-only diff), and `BYPASS` with exact sample-aligned PDC dry delay, alongside stereo Peak/RMS, Spectral/Limiter GR, ITU-R BS.1770-4 LUFS (`M / S / I`), True Peak (`dBTP`), and Phase Correlation meters.
+
+#### Plugin Interface Gallery
+
+| De-Resonator, Time-Floor & Expander | Phase Blur, Swish Repair & Causal HPSS |
+|:---:|:---:|
+| ![De-Resonator and Expander](docs/images/vst3/tab1_deres_expander.png) | ![Phase, Swish and HPSS](docs/images/vst3/tab2_phase_swish_hpss.png) |
+
+| Tonal Self-Consistency & HF Resynthesis | Sound Goodizer (5-Band EQ, Punch & Mono Sub) |
+|:---:|:---:|
+| ![Tonal and HF Resynth](docs/images/vst3/tab3_tonal_hf_resynth.png) | ![Sound Goodizer](docs/images/vst3/tab4_sound_goodizer.png) |
+
+<details>
+<summary><b>Delivery Mastering & Broadcast Loudness Monitor</b></summary>
+
+![Delivery Mastering and Output](docs/images/vst3/tab5_mastering_output.png)
+
+</details>
+
+*For full real-time DSP mapping and build details, see the [VST3 Plugin Guide](vst3/README.md).*
+
+---
+
+### 2. Interactive Web Interface (Gradio)
 
 Launch the interface via `make run` or directly via CLI:
 
@@ -81,7 +126,7 @@ Navigate to `http://localhost:7860` in your web browser.
 
 ---
 
-### 2. Command-Line Batch Processing (CLI)
+### 3. Command-Line Batch Processing (CLI)
 
 Process audio files directly from the terminal or automate whole directories:
 
@@ -108,7 +153,7 @@ deshimmer-cli rough_mix.wav master_delivery.wav \
 
 ---
 
-### 3. Python API Integration
+### 4. Python API Integration
 
 Embed Deshimmer directly into Python applications, batch jobs, or ML pipelines:
 
@@ -211,6 +256,7 @@ deshimmer/
 ├── pyrightconfig.json          # Type checker configuration
 ├── ui_presets.json             # Factory & user-saved parameter presets
 ├── docs/                       # Granular technical documentation
+│   ├── images/vst3/            # Real-time VST3 plugin UI screenshots
 │   ├── api.md                  # Python API reference
 │   ├── architecture.md         # Architecture and stage extension guide
 │   ├── autotune_optimizer.md   # NSGA-II optimizer & scoring metrics
@@ -219,7 +265,12 @@ deshimmer/
 │   ├── processing.md           # Processing contracts & residual verification
 │   ├── tonal_repair.md         # Tonal self-consistency & sinusoidal tracking
 │   └── ui_guide.md             # Gradio web interface manual
-├── src/deshimmer/              # Main package codebase
+├── vst3/                       # Real-time C++20 / JUCE 9 VST3, AU & Standalone plugin
+│   ├── CMakeLists.txt          # CMake build (VST3, AU, Standalone, DSP tests, VST3 host validator)
+│   ├── README.md               # Real-time plugin architecture & build guide
+│   ├── src/                    # Processor, APVTS params, 20 factory presets, real-time DSP & custom UI
+│   └── tests/                  # C++ DSP test suite, VST3 host validator & UI snapshot renderer
+├── src/deshimmer/              # Main Python package codebase
 │   ├── api.py                  # High-level process_audio entry point
 │   ├── cli.py                  # Headless batch CLI implementation
 │   ├── core/                   # Core DSP processing engine & stages
@@ -235,6 +286,9 @@ deshimmer/
 
 | Target | Description |
 |:---|:---|
+| **`make vst3`** | Builds Release `Deshimmer.vst3`, `Deshimmer.component` (AU), and `Deshimmer.app` (Standalone). |
+| **`make vst3-test`** | Runs all 25 C++ real-time DSP tests and validates the compiled `Deshimmer.vst3` bundle in a live VST3 host. |
+| **`make vst3-install`** | Installs `Deshimmer.vst3` and `Deshimmer.component` into `~/Library/Audio/Plug-Ins/`. |
 | **`make run`** | Bootstraps virtual environment if needed and starts the interactive Gradio UI. |
 | **`make test`** | Executes all 27 unit and regression tests via `pytest`. |
 | **`make cli`** | Runs the CLI interface. Pass flags via `ARGS="..."` (e.g. `make cli ARGS="--help"`). |
@@ -246,20 +300,24 @@ deshimmer/
 
 ## 🧪 Testing & Verification
 
-Run the test suite:
+Run both the Python offline regression suite and the C++ real-time VST3 verification suite:
 
 ```bash
+# Python DSP, tonal, optimizer & Gradio UI tests
 make test
 # or: uv run pytest tests -v
+
+# C++20 real-time DSP tests (25 checks) + live VST3 host bundle validator
+make vst3-test
 ```
 
-The automated test suite contains 27 test cases (with 78 subtests) covering:
-- Exact phase invertibility and wet/dry mathematical contracts.
-- L/R micro-delay alignment bounds within 3 ms.
-- Dynamic spectral carving channel broadcasting.
-- Optuna multi-objective metric evaluation and failure resilience.
-- Sinusoidal peak interpolation and harmonic family tracking.
-- Web UI handlers, looping crossfade logic, and 24-bit PCM WAV exports.
+The automated test suites cover:
+- Exact WOLA COLA unity reconstruction (`< 1e-6`), `mix=0` bypass null, and algebraic delta residual contracts (`y + d == x`).
+- L/R micro-delay alignment bounds within 3 ms and mono-invariant stereo translation.
+- Shimmer birdie suppression, stationary 3.5 kHz whine de-resonator notching, and untargeted musical fundamental preservation.
+- Offline & real-time QIFFT sinusoidal peak interpolation, alternating-median harmonic family tracking, and Cubic Hermite replacement.
+- 4x oversampled True-Peak PDR limiting ceiling enforcement, ITU-R BS.1770 LUFS metering, multi-sample-rate NaN safety, and VST3 host loading across block sizes `64..1024`.
+- Optuna multi-objective metric evaluation, Web UI handlers, looping crossfade logic, and 24-bit PCM WAV exports.
 
 ---
 
